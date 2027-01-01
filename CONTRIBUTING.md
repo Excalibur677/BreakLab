@@ -274,6 +274,8 @@ The initial search state must have an empty `pending` array. Delivery controls a
 
 In `step`, a `search` action sets `query` to the action's `query`, sets `latest` to the action's `id`, appends a `{ "id": ..., "query": ... }` entry to `pending`, and resets `results` to `[]`. View search controls omit `id` because the catalog generates the next sequential ID at runtime, but fixture search actions must carry explicit sequential IDs, for example `{ "type": "search", "id": 1, "query": "ca" }`. Pending requests generate delivery controls such as `{ "type": "deliver", "id": 1 }`. A `deliver` action removes the matching pending entry and only writes `results` when its ID matches `latest`, so a late response for an older query is ignored. A `clear` action resets `query`, `latest` and `results` but leaves `pending` intact, so pending requests remain deliverable after clearing and a late delivery still cannot bring results back. The fixture cases `reverse` and `cleared` cover both sequences.
 
+A search lab offers `ca` and `cat` by default. To teach a different domain, add an optional `queries` list to `view.json` with 2 to 6 unique words of 1 to 20 lowercase letters, such as `"queries": ["ap", "apple"]`. Controls, fixture actions, pending entries and snapshots may use only those words.
+
 The count field is optional. Add it when a bug repeats or drops results after the first one, which the first result cannot show:
 
 ```json
