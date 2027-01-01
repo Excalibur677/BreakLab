@@ -507,3 +507,24 @@ test("search labs can declare their own query choices", () => {
   custom.fixtures[0].actions[0].query = "dog";
   expect(() => validateLab(custom)).toThrow(/fixtures/);
 });
+
+test("pending entries and snapshots follow the lab's query list", () => {
+  const stale = catalog.find((l) => l.id === "stale-search")!;
+  const lab: Lab = {
+    ...stale,
+    view: { ...stale.view, queries: ["ap", "apple"] },
+  };
+  const state = {
+    query: "ap",
+    latest: 1,
+    pending: [{ id: 1, query: "ap" }],
+    results: [],
+  };
+  expect(() => validateState(lab, state)).not.toThrow();
+  expect(() => validateState(lab, { ...state, query: "cat" })).toThrow(
+    /Unknown query/,
+  );
+  expect(() =>
+    validateState(lab, { ...state, pending: [{ id: 1, query: "cat" }] }),
+  ).toThrow(/Unknown query/);
+});
