@@ -493,3 +493,17 @@ test("allows compatible duplicate fixture sequences with reordered JSON keys", (
 
   expect(() => validateLab(lab)).not.toThrow();
 });
+
+test("search labs can declare their own query choices", () => {
+  const stale = catalog.find((l) => l.id === "stale-search")!;
+  const custom = JSON.parse(
+    JSON.stringify(stale)
+      .replace(/\bcat\b/g, "apple")
+      .replace(/\bca\b/g, "ap"),
+  );
+  custom.view.queries = ["ap", "apple"];
+  expect(() => validateLab(custom)).not.toThrow();
+
+  custom.fixtures[0].actions[0].query = "dog";
+  expect(() => validateLab(custom)).toThrow(/fixtures/);
+});

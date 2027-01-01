@@ -57,6 +57,12 @@ const schema = z.strictObject({
   reference: source,
   view: z.strictObject({
     kind: z.enum(["shop", "receipt", "search"]),
+    queries: z
+      .array(z.string().regex(/^[a-z]{1,20}$/))
+      .min(2)
+      .max(6)
+      .refine((q) => new Set(q).size === q.length, "Duplicate query")
+      .optional(),
     initial: record,
     fields: z
       .array(
@@ -105,7 +111,12 @@ export type Lab = z.infer<typeof schema>;
 const count = z.int().min(0).max(20);
 const quantities = z.strictObject({ notebook: count, pencil: count });
 const requestId = count.min(1);
-const query = z.enum(["ca", "cat"]);
+const query = z.string().regex(/^[a-z]{1,20}$/);
+function checkQuery(lab: Lab, value: unknown) {
+  const allowed = lab.view.queries ?? ["ca", "cat"];
+  if (!allowed.includes(value as string))
+    throw new Error(`Unknown query "${String(value)}"`);
+}
 const states = {
   shop: z.strictObject({ cart: quantities, saved: quantities }),
   receipt: z.strictObject({
@@ -146,6 +157,14 @@ const formats: Record<string, Record<string, string>> = {
 };
 export function validateState(lab: Lab, state: State) {
   states[lab.view.kind].parse(state);
+  if (lab.view.kind === "search") {
+    const { query, pending } = state as {
+      query: string;
+      pending: { query: string }[];
+    };
+    if (query) checkQuery(lab, query);
+    pending.forEach((request) => checkQuery(lab, request.query));
+  }
 }
 export function observe(
   lab: Lab,
@@ -254,6 +273,7 @@ export function validateLab(input: unknown): Lab {
   );
   unique(view.fields.map((f) => f.path));
   unique(target.fields);
+  check(view.kind === "search" || !view.queries, "Only search labs take queries");
   within(["view", "initial"], () => validateState(lab, view.initial));
   if (view.kind === "search")
     within(["view", "initial", "pending"], () =>
@@ -273,6 +293,8 @@ export function validateLab(input: unknown): Lab {
     );
     within(["view", "controls", i, "action"], () => {
       actions[view.kind].parse(c.action);
+      if (view.kind === "search" && c.action.type === "search")
+        checkQuery(lab, c.action.query);
       const match = previous.find((other) => same(other.action, c.action));
       if (match)
         throw new Error(`Duplicate control action matching "${match.label}"`);
