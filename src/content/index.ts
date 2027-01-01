@@ -69,7 +69,7 @@ const schema = z.strictObject({
         z.strictObject({
           path: label,
           label,
-          format: z.enum(["quantity", "rupees", "first", "count"]),
+          format: z.enum(["quantity", "rupees", "first", "count", "text"]),
         }),
       )
       .min(1)
@@ -154,6 +154,7 @@ const formats: Record<string, Record<string, string>> = {
   shop: { "cart.notebook": "quantity", "cart.pencil": "quantity" },
   receipt: { discount: "rupees", total: "rupees" },
   search: {
+    query: "text",
     results: "first",
     "results.length": "count",
     "pending.length": "count",
@@ -186,7 +187,9 @@ export function observe(
           : path.split(".").reduce<Json>((v, k) => (v as State)[k], state);
       return [
         path,
-        format === "first"
+        format === "text"
+          ? String(value)
+          : format === "first"
           ? ((value as string[])[0] ?? "")
           : format === "rupees"
             ? Number(value) / 100

@@ -31,6 +31,7 @@ const expectedHints: Partial<
   quantity: "Enter the number of items.",
   rupees: "Enter an amount in rupees, without the ₹ sign.",
   first: "Leave blank for no result.",
+  text: "Leave blank for empty text.",
 };
 
 export function Steps({
@@ -68,8 +69,8 @@ export function Steps({
   }, [test.actions.length]);
   const hintId = useId();
   const format = lab.view.fields.find((f) => f.path === test.field)?.format;
-  // Only a first-result field reads a blank answer as "no result".
-  const allowsBlank = format === "first";
+  // A blank answer is valid for first-result and text fields.
+  const allowsBlank = format === "first" || format === "text";
   const hint = format && expectedHints[format];
   const describedBy =
     [hint ? hintId : undefined, expectedInvalid ? expectedErrorId : undefined]
