@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { catalog, validateLab, type Lab } from "../content";
 import { execute } from "../runner/engine";
+import { audit } from ".";
 import {
   checkTest,
   expectation,
@@ -53,4 +54,28 @@ test("any text is a valid expected query, including none", () => {
 
 test("shipped search lessons do not observe the query", () => {
   expect(search.view.fields.map((f) => f.path)).not.toContain("query");
+});
+
+test("the audit accepts a Clear failure with an empty expected query", async () => {
+  const lab = staleQueryLab();
+  const pending = [{ id: 1, query: "ca" }];
+  const delivery = lab.fixtures.find((f) => f.id === "delivery")!;
+  delivery.outcomes.original = "pass";
+  lab.fixtures.push({
+    id: "clear-typed",
+    title: "Search, then clear",
+    actions,
+    expected: [
+      { query: "ca", latest: 1, pending, results: [] },
+      { query: "", latest: null, pending, results: [] },
+    ],
+    outcomes: {
+      original: { step: 2, path: "query", value: "ca" },
+      hide: "pass",
+    },
+  });
+  lab.example = "clear-typed";
+  lab.target = { action: "clear", fields: ["query"] };
+
+  await expect(audit(lab)).resolves.toBeUndefined();
 });
